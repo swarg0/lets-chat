@@ -6,21 +6,37 @@ const baseURL = "https://connectify-backend-1myz.onrender.com/api";
 
 const getUserToken = async () => {
   const user = auth.currentUser;
-  const token = user && (await user.getIdToken());
+
+  if (!user) {
+    return null;
+  }
+
+  // Force Firebase to generate a fresh token
+  const token = await user.getIdToken(true);
+
   return token;
 };
-
 export const initiateSocketConnection = async () => {
   const token = await getUserToken();
 
+  if (!token) {
+    throw new Error("Firebase token not available");
+  }
+
   const socket = io("https://connectify-backend-1myz.onrender.com", {
     auth: {
-      token,
+      token: token,
     },
+    transports: ["websocket", "polling"],
+  });
+
+  socket.on("connect_error", (error) => {
+    console.error("Socket connection error:", error.message);
   });
 
   return socket;
 };
+
 
 const createHeader = async () => {
   const token = await getUserToken();
