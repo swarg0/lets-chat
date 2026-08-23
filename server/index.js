@@ -24,8 +24,19 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Health check
+app.get("/", (req, res) => {
+  res.status(200).send("Connectify Backend is working");
+});
+
+// Test route
+app.get("/test", (req, res) => {
+  res.status(200).json({ message: "API is working" });
+});
+
 const PORT = process.env.PORT || 8080;
 
+// API routes
 app.use("/api/room", VerifyToken, chatRoomRoutes);
 app.use("/api/message", VerifyToken, chatMessageRoutes);
 app.use("/api/user", VerifyToken, userRoutes);
@@ -47,7 +58,9 @@ global.onlineUsers = new Map();
 
 const getKey = (map, val) => {
   for (let [key, value] of map.entries()) {
-    if (value === val) return key;
+    if (value === val) {
+      return key;
+    }
   }
 };
 
