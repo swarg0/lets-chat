@@ -3,7 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { Server } from "socket.io";
 
-import "./config/mongo.js";
+//import "./config/mongo.js";
 
 import { VerifyToken, VerifySocketToken } from "./middlewares/VerifyToken.js";
 import chatRoomRoutes from "./routes/chatRoom.js";
