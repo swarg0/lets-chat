@@ -3,29 +3,39 @@ import auth from "../config/firebase-config.js";
 export const VerifyToken = async (req, res, next) => {
   const authorization = req.headers.authorization;
 
-  // Allow requests that don't have an authorization header
   if (!authorization) {
-    return next();
+    return res.status(401).json({
+      message: "Authorization token required",
+    });
   }
 
-  const token = authorization.split(" ")[1];
+  const parts = authorization.split(" ");
 
-  if (!token) {
-    return res.status(401).json({ message: "Unauthorized" });
+  if (parts.length !== 2 || parts[0] !== "Bearer") {
+    return res.status(401).json({
+      message: "Invalid authorization format",
+    });
   }
+
+  const token = parts[1];
 
   try {
     const decodeValue = await auth.verifyIdToken(token);
 
-    if (decodeValue) {
-      req.user = decodeValue;
-      return next();
+    if (!decodeValue) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
     }
 
-    return res.status(401).json({ message: "Unauthorized" });
+    req.user = decodeValue;
+    next();
   } catch (e) {
     console.log("Token verification error:", e.message);
-    return res.status(401).json({ message: "Invalid token" });
+
+    return res.status(401).json({
+      message: "Invalid token",
+    });
   }
 };
 
@@ -39,14 +49,15 @@ export const VerifySocketToken = async (socket, next) => {
   try {
     const decodeValue = await auth.verifyIdToken(token);
 
-    if (decodeValue) {
-      socket.user = decodeValue;
-      return next();
+    if (!decodeValue) {
+      return next(new Error("Unauthorized"));
     }
 
-    return next(new Error("Unauthorized"));
+    socket.user = decodeValue;
+    next();
   } catch (e) {
     console.log("Socket token verification error:", e.message);
+
     return next(new Error("Invalid token"));
   }
 };

@@ -13,6 +13,7 @@ import userRoutes from "./routes/user.js";
 const app = express();
 
 dotenv.config();
+
 app.use(
   cors({
     origin: "https://connectify-frontend-lyu3.onrender.com",
@@ -23,13 +24,11 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-app.use(VerifyToken);
-
 const PORT = process.env.PORT || 8080;
 
-app.use("/api/room", chatRoomRoutes);
-app.use("/api/message", chatMessageRoutes);
-app.use("/api/user", userRoutes);
+app.use("/api/room", VerifyToken, chatRoomRoutes);
+app.use("/api/message", VerifyToken, chatMessageRoutes);
+app.use("/api/user", VerifyToken, userRoutes);
 
 const server = app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
@@ -41,6 +40,7 @@ const io = new Server(server, {
     credentials: true,
   },
 });
+
 io.use(VerifySocketToken);
 
 global.onlineUsers = new Map();
@@ -61,6 +61,7 @@ io.on("connection", (socket) => {
 
   socket.on("sendMessage", ({ senderId, receiverId, message }) => {
     const sendUserSocket = onlineUsers.get(receiverId);
+
     if (sendUserSocket) {
       socket.to(sendUserSocket).emit("getMessage", {
         senderId,
@@ -71,6 +72,5 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", () => {
     onlineUsers.delete(getKey(onlineUsers, socket.id));
-    socket.emit("getUsers", Array.from(onlineUsers));
   });
 });
