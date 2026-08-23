@@ -9,8 +9,8 @@ function classNames(...classes) {
 }
 
 export default function AllUsers({
-  users,
-  chatRooms,
+  users = [],
+  chatRooms = [],
   setChatRooms,
   onlineUsersId,
   currentUser,
@@ -20,20 +20,31 @@ export default function AllUsers({
   const [nonContacts, setNonContacts] = useState([]);
   const [contactIds, setContactIds] = useState([]);
 
+  // Get IDs of users who already have a chat room
   useEffect(() => {
-    const Ids = chatRooms.map((chatRoom) => {
-      return chatRoom.members.find((member) => member !== currentUser.uid);
-    });
-    setContactIds(Ids);
-  }, [chatRooms, currentUser.uid]);
+    if (!currentUser) return;
 
+    const Ids = chatRooms.map((chatRoom) => {
+      return chatRoom.members.find(
+        (member) => member !== currentUser.uid
+      );
+    });
+
+    setContactIds(Ids);
+  }, [chatRooms, currentUser]);
+
+  // Find users who are not already contacts
   useEffect(() => {
+    if (!currentUser) return;
+
     setNonContacts(
       users.filter(
-        (f) => f.uid !== currentUser.uid && !contactIds.includes(f.uid)
+        (user) =>
+          user.uid !== currentUser.uid &&
+          !contactIds.includes(user.uid)
       )
     );
-  }, [contactIds, users, currentUser.uid]);
+  }, [contactIds, users, currentUser]);
 
   const changeCurrentChat = (index, chat) => {
     setSelectedChat(index);
@@ -41,19 +52,28 @@ export default function AllUsers({
   };
 
   const handleNewChatRoom = async (user) => {
-    const members = {
-      senderId: currentUser.uid,
-      receiverId: user.uid,
-    };
-    const res = await createChatRoom(members);
-    setChatRooms((prev) => [...prev, res]);
-    changeChat(res);
+    try {
+      const members = {
+        senderId: currentUser.uid,
+        receiverId: user.uid,
+      };
+
+      const res = await createChatRoom(members);
+
+      setChatRooms((prev) => [...prev, res]);
+      changeChat(res);
+    } catch (error) {
+      console.error("Error creating chat room:", error);
+    }
   };
 
   return (
     <>
       <ul className="overflow-auto h-[30rem]">
-        <h2 className="my-2 mb-2 ml-2 text-gray-900 dark:text-white">Chats</h2>
+        <h2 className="my-2 mb-2 ml-2 text-gray-900 dark:text-white">
+          Chats
+        </h2>
+
         <li>
           {chatRooms.map((chatRoom, index) => (
             <div
@@ -62,7 +82,7 @@ export default function AllUsers({
                 index === selectedChat
                   ? "bg-gray-100 dark:bg-gray-700"
                   : "transition duration-150 ease-in-out cursor-pointer bg-white border-b border-gray-200 hover:bg-gray-100 dark:bg-gray-900 dark:border-gray-700 dark:hover:bg-gray-700",
-                "flex items-center px-3 py-2 text-sm "
+                "flex items-center px-3 py-2 text-sm"
               )}
               onClick={() => changeCurrentChat(index, chatRoom)}
             >
@@ -74,9 +94,11 @@ export default function AllUsers({
             </div>
           ))}
         </li>
+
         <h2 className="my-2 mb-2 ml-2 text-gray-900 dark:text-white">
           Other Users
         </h2>
+
         <li>
           {nonContacts.map((nonContact, index) => (
             <div
@@ -84,7 +106,10 @@ export default function AllUsers({
               className="flex items-center px-3 py-2 text-sm bg-white border-b border-gray-200 hover:bg-gray-100 dark:bg-gray-900 dark:border-gray-700 dark:hover:bg-gray-700 cursor-pointer"
               onClick={() => handleNewChatRoom(nonContact)}
             >
-              <UserLayout user={nonContact} onlineUsersId={onlineUsersId} />
+              <UserLayout
+                user={nonContact}
+                onlineUsersId={onlineUsersId}
+              />
             </div>
           ))}
         </li>
