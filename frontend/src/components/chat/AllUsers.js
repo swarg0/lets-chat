@@ -24,7 +24,9 @@ export default function AllUsers({
   useEffect(() => {
     if (!currentUser) return;
 
-    const Ids = chatRooms.map((chatRoom) => {
+    const rooms = Array.isArray(chatRooms) ? chatRooms : [];
+
+    const Ids = rooms.map((chatRoom) => {
       return chatRoom.members.find(
         (member) => member !== currentUser.uid
       );
@@ -37,8 +39,10 @@ export default function AllUsers({
   useEffect(() => {
     if (!currentUser) return;
 
+    const allUsers = Array.isArray(users) ? users : [];
+
     setNonContacts(
-      users.filter(
+      allUsers.filter(
         (user) =>
           user.uid !== currentUser.uid &&
           !contactIds.includes(user.uid)
@@ -60,12 +64,28 @@ export default function AllUsers({
 
       const res = await createChatRoom(members);
 
-      setChatRooms((prev) => [...prev, res]);
+      if (!res || !res._id) {
+        console.error("Invalid chat room response:", res);
+        return;
+      }
+
+      setChatRooms((prev) => {
+        const rooms = Array.isArray(prev) ? prev : [];
+
+        const alreadyExists = rooms.some(
+          (room) => room._id === res._id
+        );
+
+        return alreadyExists ? rooms : [...rooms, res];
+      });
+
       changeChat(res);
     } catch (error) {
       console.error("Error creating chat room:", error);
     }
   };
+
+  const safeChatRooms = Array.isArray(chatRooms) ? chatRooms : [];
 
   return (
     <>
@@ -75,16 +95,18 @@ export default function AllUsers({
         </h2>
 
         <li>
-          {chatRooms.map((chatRoom, index) => (
+          {safeChatRooms.map((chatRoom, index) => (
             <div
-              key={index}
+              key={chatRoom._id || index}
               className={classNames(
                 index === selectedChat
                   ? "bg-gray-100 dark:bg-gray-700"
                   : "transition duration-150 ease-in-out cursor-pointer bg-white border-b border-gray-200 hover:bg-gray-100 dark:bg-gray-900 dark:border-gray-700 dark:hover:bg-gray-700",
                 "flex items-center px-3 py-2 text-sm"
               )}
-              onClick={() => changeCurrentChat(index, chatRoom)}
+              onClick={() =>
+                changeCurrentChat(index, chatRoom)
+              }
             >
               <Contact
                 chatRoom={chatRoom}
@@ -102,7 +124,7 @@ export default function AllUsers({
         <li>
           {nonContacts.map((nonContact, index) => (
             <div
-              key={index}
+              key={nonContact.uid || index}
               className="flex items-center px-3 py-2 text-sm bg-white border-b border-gray-200 hover:bg-gray-100 dark:bg-gray-900 dark:border-gray-700 dark:hover:bg-gray-700 cursor-pointer"
               onClick={() => handleNewChatRoom(nonContact)}
             >

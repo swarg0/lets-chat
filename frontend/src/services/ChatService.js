@@ -98,8 +98,13 @@ export const createChatRoom = async (members) => {
   try {
     const res = await axios.post(`${baseURL}/room`, members, header);
     return res.data;
-  } catch (e) {
-    console.error(e);
+  } catch (error) {
+    console.error(
+      "Error creating chat room:",
+      error.response?.data || error.message
+    );
+
+    throw error;
   }
 };
 
