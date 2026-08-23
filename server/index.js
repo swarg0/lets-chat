@@ -13,8 +13,13 @@ import userRoutes from "./routes/user.js";
 const app = express();
 
 dotenv.config();
+app.use(
+  cors({
+    origin: "https://connectify-frontend-lyu3.onrender.com",
+    credentials: true,
+  })
+);
 
-app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -32,11 +37,10 @@ const server = app.listen(PORT, () => {
 
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:3000",
+    origin: "https://connectify-frontend-lyu3.onrender.com",
     credentials: true,
   },
 });
-
 io.use(VerifySocketToken);
 
 global.onlineUsers = new Map();
